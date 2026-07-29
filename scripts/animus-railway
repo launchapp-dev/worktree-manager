@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly project="${ANIMUS_RAILWAY_PROJECT:-3044f3cf-b099-4778-88c2-95f48e4aa14d}"
+readonly service="${ANIMUS_RAILWAY_SERVICE:-animus-launchapp}"
+readonly environment="${ANIMUS_RAILWAY_ENVIRONMENT:-production}"
+readonly animus_bin="${ANIMUS_REMOTE_BIN:-/data/runtime/current/bin/animus}"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  scripts/animus-railway <animus arguments...>
+  scripts/animus-railway --shell <command> [arguments...]
+  scripts/animus-railway --root <command> [arguments...]
+
+Examples:
+  scripts/animus-railway queue list --json
+  scripts/animus-railway workflow get RUN_ID --json
+  scripts/animus-railway --shell ps -eo user,pid,ppid,args
+
+Animus and --shell commands run as the service account (appuser). This avoids
+creating root-owned files in the persistent Animus state volume. Use --root
+only for an operation that genuinely requires root privileges.
+EOF
+}
+
+if [[ $# -eq 0 || "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+  usage
+  exit 0
+fi
+
+run_as="appuser"
+case "$1" in
+  --shell)
+    shift
+    ;;
+  --root)
+    run_as="root"
+    shift
+    ;;
+  *)
+    set -- "$animus_bin" "$@"
+    ;;
+esac
+
+if [[ $# -eq 0 ]]; then
+  usage >&2
+  exit 2
+fi
+
+printf -v remote_command '%q ' "$@"
+if [[ "$run_as" == "appuser" ]]; then
+  remote_command="runuser -u appuser -- ${remote_command}"
+fi
+
+exec railway ssh \
+  --project "$project" \
+  --service "$service" \
+  --environment "$environment" \
+  "$remote_command"
