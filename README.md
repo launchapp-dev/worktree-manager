@@ -18,7 +18,7 @@ Think of it like Gemini's Conductor, but built on Claude Code with full workflow
 
 ```bash
 # Clone the template
-git clone https://github.com/AudioGenius-ai/worktree-manager.git my-project
+git clone https://github.com/launchapp-dev/worktree-manager.git my-project
 cd my-project
 npm install
 
